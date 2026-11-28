@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AirCare AI — Real-time Urban Air Quality Assistant powered by Open-Meteo Air Quality API." />
+  <!-- Strict Content Security Policy: self-only scripts/styles, Open-Meteo APIs only -->
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com; base-uri 'self'; form-action 'self'; object-src 'none';"
+  />
+  <title>AirCare AI — Urban Air Quality Assistant</title>
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Main Application Logic (Zero external script dependencies for strict CSP) -->
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a href="#dashboard-content" class="skip-link">Skip to main dashboard</a>
+
+  <!-- Decorative subtle ambient glow behind header -->
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- ==================== TOP NAVIGATION & SEARCH HEADER ==================== -->
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <!-- Clean Wind / Air Leaf SVG Icon -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+            <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+            <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>AirCare <span class="brand-accent">AI</span></h1>
+            <span class="challenge-pill">Urban AQI Assistant</span>
+          </div>
+          <p class="brand-subtitle">Live air quality monitoring &amp; health guidance via Open-Meteo</p>
+        </div>
+      </div>
+
+      <!-- City Search Bar + Geolocation + Theme Switcher -->
+      <div class="header-controls">
+        <div class="search-wrapper">
+          <form id="city-search-form" class="search-form" role="search" autocomplete="off">
+            <span class="search-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </span>
+            <label for="city-input" class="sr-only">Search city or location</label>
+            <input
+              type="text"
+              id="city-input"
+              maxlength="60"
+              placeholder="Search city (e.g., Tokyo, London, Delhi)..."
+              aria-label="Search city or location"
+              aria-autocomplete="list"
+              aria-controls="search-suggestions"
+            />
+            <button type="submit" id="search-btn" class="btn btn-primary">Search</button>
+          </form>
+          <!-- Autocomplete city suggestions list -->
+          <ul id="search-suggestions" class="suggestions-list hidden" role="listbox" aria-label="Matching locations"></ul>
+        </div>
+
+        <button type="button" id="locate-btn" class="btn btn-secondary" title="Use my current GPS location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="3 11 22 2 13 21 11 13 3 11" />
+          </svg>
+          <span>My Location</span>
+        </button>
+
+        <button type="button" id="theme-toggle" class="btn btn-icon" aria-label="Toggle light or dark theme" title="Switch theme">
+          <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Quick City Presets for Beginner-Friendly Testing -->
+    <nav class="quick-cities" aria-label="Popular cities">
+      <span class="quick-label">Quick check:</span>
+      <button type="button" class="quick-city-btn" data-city="London">London</button>
+      <button type="button" class="quick-city-btn" data-city="New York">New York</button>
+      <button type="button" class="quick-city-btn" data-city="Tokyo">Tokyo</button>
+      <button type="button" class="quick-city-btn" data-city="New Delhi">New Delhi</button>
+      <button type="button" class="quick-city-btn" data-city="São Paulo">São Paulo</button>
+    </nav>
+
+    <!-- Status / Error / Loading Feedback Banner -->
+    <div id="status-banner" class="status-banner hidden" role="status" aria-live="polite" aria-atomic="true">
+      <span id="status-spinner" class="spinner hidden" aria-hidden="true"></span>
+      <span id="status-message"></span>
+    </div>
+
+    <!-- ==================== MAIN DASHBOARD CONTENT ==================== -->
+    <main id="dashboard-content" class="dashboard-grid" tabindex="-1">
+      <!-- 1. HERO AQI OVERVIEW CARD -->
+      <section class="card hero-aqi-card" aria-labelledby="location-name" aria-live="polite">
+        <div class="hero-top">
+          <div>
+            <div class="live-indicator">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              <span>LIVE AIR QUALITY</span>
+            </div>
+            <h2 id="location-name" class="location-title">Loading city...</h2>
+            <p id="location-meta" class="location-meta">Fetching coordinates &amp; timezone</p>
+          </div>
+          <div class="updated-pill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span id="last-updated">Updated: --</span>
+          </div>
+        </div>
+
+        <div class="hero-main">
+          <!-- Circular SVG AQI Gauge -->
+          <div class="aqi-gauge-wrapper">
+            <svg class="aqi-gauge-svg" viewBox="0 0 180 180" aria-hidden="true">
+              <circle class="gauge-track" cx="90" cy="90" r="76" />
+              <circle id="aqi-gauge-progress" class="gauge-progress" cx="90" cy="90" r="76" />
+            </svg>
+            <div class="gauge-center">
+              <span class="gauge-label">US AQI</span>
+              <span id="aqi-value" class="gauge-number">--</span>
+              <span id="aqi-category-badge" class="aqi-badge">--</span>
+            </div>
+          </div>
+
+          <!-- AQI Interpretation & Key Insights -->
+          <div class="hero-details">
+            <h3 id="aqi-headline" class="aqi-headline">Checking atmospheric data...</h3>
+            <p id="aqi-description" class="aqi-description">
+              Connecting to Open-Meteo Air Quality API for real-time pollutant measurements.
+            </p>
+
+            <div class="hero-highlights">
+              <div class="highlight-box">
+                <span class="highlight-label">Primary Pollutant</span>
+                <strong id="dominant-pollutant" class="highlight-value">--</strong>
+              </div>
+              <div class="highlight-box">
+                <span class="highlight-label">24h Cleanest Window</span>
+                <strong id="best-window-tip" class="highlight-value">--</strong>
+              </div>
+            </div>
+
+            <!-- Color-coded AQI Scale Bar -->
+            <div class="aqi-scale-container" aria-label="Air Quality Index Scale">
+              <div class="aqi-scale-bar">
+                <span class="scale-seg seg-good" title="Good (0–50)"></span>
+                <span class="scale-seg seg-moderate" title="Moderate (51–100)"></span>
+                <span class="scale-seg seg-poor" title="Poor (101–200)"></span>
+                <span class="scale-seg seg-hazardous" title="Hazardous (201+)"></span>
+                <div id="aqi-scale-pointer" class="scale-pointer"></div>
+              </div>
+              <div class="aqi-scale-labels">
+                <span>0 · Good</span>
+                <span>51 · Moderate</span>
+                <span>101 · Poor</span>
+                <span>201+ · Hazardous</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. AIRCARE AI PERSONALIZED HEALTH RECOMMENDATIONS -->
+      <section class="card health-card" aria-labelledby="health-heading">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">AirCare AI Assistant</span>
+            <h2 id="health-heading">Personalized Health &amp; Activity Guidance</h2>
+          </div>
+        </div>
+
+        <!-- User Health Profile Selector -->
+        <div class="profile-selector" role="group" aria-label="Select your health profile">
+          <button type="button" class="profile-pill active" data-profile="general">General Public</button>
+          <button type="button" class="profile-pill" data-profile="sensitive">Asthma / Sensitive</button>
+          <button type="button" class="profile-pill" data-profile="children">Children &amp; Seniors</button>
+          <button type="button" class="profile-pill" data-profile="athlete">Outdoor Athletes</button>
+        </div>
+
+        <!-- AI Summary Banner -->
+        <div class="ai-summary-box">
+          <div class="ai-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z" />
+              <path d="M16 14H8a4 4 0 0 0-4 4v2h16v-2a4 4 0 0 0-4-4z" />
+            </svg>
+          </div>
+          <p id="ai-summary-text">Tailoring recommendations based on live air quality...</p>
+        </div>
+
+        <!-- Three Action Cards: Outdoor Activities, Exercise, Mask Usage -->
+        <div class="advice-grid">
+          <article class="advice-item">
+            <div class="advice-top">
+              <span class="advice-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+              </span>
+              <h3>Outdoor Activities</h3>
+              <span id="badge-outdoor" class="advice-status">--</span>
+            </div>
+            <p id="advice-outdoor">Evaluating outdoor comfort...</p>
+          </article>
+
+          <article class="advice-item">
+            <div class="advice-top">
+              <span class="advice-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                </svg>
+              </span>
+              <h3>Exercise &amp; Fitness</h3>
+              <span id="badge-exercise" class="advice-status">--</span>
+            </div>
+            <p id="advice-exercise">Evaluating workout safety...</p>
+          </article>
+
+          <article class="advice-item">
+            <div class="advice-top">
+              <span class="advice-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="8" width="18" height="8" rx="4" />
+                  <path d="M7 8V6a5 5 0 0 1 10 0v2" />
+                </svg>
+              </span>
+              <h3>Mask &amp; Protection</h3>
+              <span id="badge-mask" class="advice-status">--</span>
+            </div>
+            <p id="advice-mask">Evaluating respiratory protection...</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 3. LIVE POLLUTANT LEVELS (PM2.5, PM10, CO, NO2, O3) -->
+      <section class="card pollutants-section" aria-labelledby="pollutants-heading">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Real-Time Concentrations</span>
+            <h2 id="pollutants-heading">Key Urban Air Pollutants</h2>
+          </div>
+          <span class="header-note">Measured in micrograms per cubic meter (µg/m³)</span>
+        </div>
+
+        <div class="pollutants-grid">
+          <!-- PM2.5 -->
+          <article class="pollutant-card" id="card-pm2_5">
+            <div class="pollutant-head">
+              <div>
+                <span class="pollutant-formula">PM<sub>2.5</sub></span>
+                <span class="pollutant-name">Fine Particles</span>
+              </div>
+              <span id="tag-pm2_5" class="pollutant-tag">--</span>
+            </div>
+            <div class="pollutant-reading">
+              <span id="val-pm2_5" class="reading-num">--</span>
+              <span id="unit-pm2_5" class="reading-unit">µg/m³</span>
+            </div>
+            <div class="progress-track"><div id="bar-pm2_5" class="progress-fill"></div></div>
+            <p class="pollutant-info">Tiny particles (&lt;2.5µm) that penetrate deep into lungs.</p>
+          </article>
+
+          <!-- PM10 -->
+          <article class="pollutant-card" id="card-pm10">
+            <div class="pollutant-head">
+              <div>
+                <span class="pollutant-formula">PM<sub>10</sub></span>
+                <span class="pollutant-name">Coarse Particles</span>
+              </div>
+              <span id="tag-pm10" class="pollutant-tag">--</span>
+            </div>
+            <div class="pollutant-reading">
+              <span id="val-pm10" class="reading-num">--</span>
+              <span id="unit-pm10" class="reading-unit">µg/m³</span>
+            </div>
+            <div class="progress-track"><div id="bar-pm10" class="progress-fill"></div></div>
+            <p class="pollutant-info">Dust, pollen, and smoke particles irritating airways.</p>
+          </article>
+
+          <!-- CO -->
+          <article class="pollutant-card" id="card-carbon_monoxide">
+            <div class="pollutant-head">
+              <div>
+                <span class="pollutant-formula">CO</span>
+                <span class="pollutant-name">Carbon Monoxide</span>
+              </div>
+              <span id="tag-carbon_monoxide" class="pollutant-tag">--</span>
+            </div>
+            <div class="pollutant-reading">
+              <span id="val-carbon_monoxide" class="reading-num">--</span>
+              <span id="unit-carbon_monoxide" class="reading-unit">µg/m³</span>
+            </div>
+            <div class="progress-track"><div id="bar-carbon_monoxide" class="progress-fill"></div></div>
+            <p class="pollutant-info">Colorless gas from vehicle exhaust &amp; combustion.</p>
+          </article>
+
+          <!-- NO2 -->
+          <article class="pollutant-card" id="card-nitrogen_dioxide">
+            <div class="pollutant-head">
+              <div>
+                <span class="pollutant-formula">NO<sub>2</sub></span>
+                <span class="pollutant-name">Nitrogen Dioxide</span>
+              </div>
+              <span id="tag-nitrogen_dioxide" class="pollutant-tag">--</span>
+            </div>
+            <div class="pollutant-reading">
+              <span id="val-nitrogen_dioxide" class="reading-num">--</span>
+              <span id="unit-nitrogen_dioxide" class="reading-unit">µg/m³</span>
+            </div>
+            <div class="progress-track"><div id="bar-nitrogen_dioxide" class="progress-fill"></div></div>
+            <p class="pollutant-info">Traffic &amp; power-plant emission linked to airway inflammation.</p>
+          </article>
+
+          <!-- O3 -->
+          <article class="pollutant-card" id="card-ozone">
+            <div class="pollutant-head">
+              <div>
+                <span class="pollutant-formula">O<sub>3</sub></span>
+                <span class="pollutant-name">Ground Ozone</span>
+              </div>
+              <span id="tag-ozone" class="pollutant-tag">--</span>
+            </div>
+            <div class="pollutant-reading">
+              <span id="val-ozone" class="reading-num">--</span>
+              <span id="unit-ozone" class="reading-unit">µg/m³</span>
+            </div>
+            <div class="progress-track"><div id="bar-ozone" class="progress-fill"></div></div>
+            <p class="pollutant-info">Smog gas formed when sunlight reacts with urban emissions.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4. 24-HOUR FORECAST CHART -->
+      <section class="card forecast-chart-card" aria-labelledby="forecast-chart-heading">
+        <div class="card-header chart-header">
+          <div>
+            <span class="eyebrow">Next 24 Hours</span>
+            <h2 id="forecast-chart-heading">24-Hour Air Quality Forecast</h2>
+          </div>
+          <div class="metric-tabs" role="tablist" aria-label="Select forecast metric">
+            <button
+              type="button"
+              id="tab-us_aqi"
+              class="metric-tab active"
+              role="tab"
+              aria-selected="true"
+              aria-controls="forecast-panel"
+              data-metric="us_aqi"
+            >US AQI</button>
+            <button
+              type="button"
+              id="tab-pm2_5"
+              class="metric-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="forecast-panel"
+              tabindex="-1"
+              data-metric="pm2_5"
+            >PM2.5</button>
+            <button
+              type="button"
+              id="tab-pm10"
+              class="metric-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="forecast-panel"
+              tabindex="-1"
+              data-metric="pm10"
+            >PM10</button>
+            <button
+              type="button"
+              id="tab-ozone"
+              class="metric-tab"
+              role="tab"
+              aria-selected="false"
+              aria-controls="forecast-panel"
+              tabindex="-1"
+              data-metric="ozone"
+            >O₃</button>
+          </div>
+        </div>
+        <div id="forecast-panel" role="tabpanel" aria-labelledby="tab-us_aqi">
+          <div class="chart-box">
+            <canvas id="forecast-chart" role="img" aria-label="24-hour air quality forecast chart"></canvas>
+            <p id="chart-fallback-message" class="chart-fallback hidden">
+              Interactive chart library unavailable offline. See the hourly timeline below for full 24-hour data.
+            </p>
+          </div>
+          <!-- Visually hidden accessible table kept in sync with the forecast chart -->
+          <table id="forecast-sr-table" class="sr-only">
+            <caption id="forecast-sr-caption">24-hour air quality forecast table</caption>
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col" id="forecast-sr-metric-col">US AQI</th>
+                <th scope="col">Category</th>
+              </tr>
+            </thead>
+            <tbody id="forecast-sr-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. POLLUTANT GUIDELINE COMPARISON CHART -->
+      <section class="card comparison-chart-card" aria-labelledby="comparison-chart-heading">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Risk Ratios</span>
+            <h2 id="comparison-chart-heading">Pollutant Index vs. Safe Limits</h2>
+          </div>
+        </div>
+        <p class="chart-caption">Percentage of 24-hour guideline reference thresholds (100% = elevated threshold).</p>
+        <div class="chart-box chart-box-compact">
+          <canvas id="pollutant-chart" role="img" aria-label="Current pollutant concentrations compared to safe guideline thresholds"></canvas>
+        </div>
+      </section>
+
+      <!-- 6. 24-HOUR HOURLY TIMELINE CARDS -->
+      <section class="card timeline-section" aria-labelledby="timeline-heading">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Hour-by-Hour Outlook</span>
+            <h2 id="timeline-heading">24-Hour Hourly Breakdown</h2>
+          </div>
+          <span class="header-note">Scroll horizontally to inspect each hour</span>
+        </div>
+        <div id="hourly-strip" class="hourly-strip" tabindex="0" aria-label="24-hour hourly air quality list"></div>
+      </section>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="app-footer">
+      <p>
+        Built for <strong>PromptWars Challenge 06: Urban Air Quality Assistant</strong> •
+        Powered by <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener noreferrer">Open-Meteo Air Quality &amp; Geocoding APIs</a> (Free, No API Key Required) •
+        <a href="test.html">Automated Unit Tests</a>
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

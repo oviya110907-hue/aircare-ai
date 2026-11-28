@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AirCare AI — Standalone Automated Browser Unit Test Suite." />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none';"
+  />
+  <title>AirCare AI — Automated Test Runner</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="script.js" defer></script>
+  <script src="tests.js" defer></script>
+</head>
+<body>
+  <a href="#test-results-main" class="skip-link">Skip to test results</a>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <div class="app-shell test-shell">
+    <header class="test-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>AirCare <span class="brand-accent">Tests</span></h1>
+            <span class="challenge-pill">Standalone Runner</span>
+          </div>
+          <p class="brand-subtitle">Unit tests verifying validation, AQI thresholds, 24h extraction, and cache TTL</p>
+        </div>
+      </div>
+
+      <div class="test-header-actions">
+        <button type="button" id="rerun-tests-btn" class="btn btn-primary">Re-run Tests</button>
+        <a href="index.html" class="btn btn-secondary test-link-btn">Back to Dashboard</a>
+        <button type="button" id="theme-toggle" class="btn btn-icon" aria-label="Toggle light or dark theme" title="Switch theme">
+          <svg id="theme-icon-sun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="test-results-main" tabindex="-1">
+      <section class="test-summary-bar" aria-label="Test summary" aria-live="polite">
+        <div class="test-stat-card">
+          <span class="test-stat-label">Total Assertions</span>
+          <strong id="summary-total" class="test-stat-value">0</strong>
+        </div>
+        <div class="test-stat-card">
+          <span class="test-stat-label">Passed</span>
+          <strong id="summary-passed" class="test-stat-value test-stat-pass">0</strong>
+        </div>
+        <div class="test-stat-card">
+          <span class="test-stat-label">Failed</span>
+          <strong id="summary-failed" class="test-stat-value test-stat-fail">0</strong>
+        </div>
+        <div class="test-stat-card">
+          <span class="test-stat-label">Suite Status</span>
+          <strong id="summary-status" class="test-stat-value">--</strong>
+        </div>
+      </section>
+
+      <div id="test-suites-container" class="test-suites-grid" aria-live="polite"></div>
+    </main>
+
+    <footer class="app-footer">
+      <p>
+        AirCare AI Automated Browser Test Suite • Runs offline with zero external test frameworks.
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

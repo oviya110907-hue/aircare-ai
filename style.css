@@ -1,0 +1,1302 @@
+/* ==========================================================================
+   AirCare AI — Modern Atmospheric Dashboard Stylesheet
+   ========================================================================== */
+
+/* 1. Design Tokens (Dark Theme Default + Light Theme Override) */
+:root {
+  --bg-page: #070d19;
+  --bg-surface: rgba(15, 23, 42, 0.86);
+  --bg-surface-solid: #0f172a;
+  --bg-elevated: rgba(30, 41, 59, 0.65);
+  --bg-input: rgba(15, 23, 42, 0.95);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.3);
+
+  --brand-primary: #38bdf8;
+  --brand-secondary: #2dd4bf;
+
+  /* Dynamic AQI status color (updated dynamically via JavaScript) */
+  --aqi-color: #10b981;
+  --aqi-bg: rgba(16, 185, 129, 0.14);
+
+  /* Category Palette */
+  --color-good: #10b981;
+  --color-moderate: #f59e0b;
+  --color-poor: #f97316;
+  --color-hazardous: #ef4444;
+
+  --shadow-card: 0 18px 40px -18px rgba(0, 0, 0, 0.55);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+[data-theme="light"] {
+  --bg-page: #f1f5f9;
+  --bg-surface: rgba(255, 255, 255, 0.94);
+  --bg-surface-solid: #ffffff;
+  --bg-elevated: #f8fafc;
+  --bg-input: #ffffff;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.2);
+
+  --brand-primary: #0284c7;
+  --brand-secondary: #0d9488;
+  --shadow-card: 0 14px 32px -16px rgba(15, 23, 42, 0.15);
+}
+
+/* 2. Base Reset & Typography */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+h1, h2, h3, p {
+  margin: 0;
+}
+
+button, input {
+  font-family: inherit;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* Skip Link & Accessible Keyboard Focus Indicators */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--brand-primary);
+  color: #06121e;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-decoration: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus-visible {
+  top: 16px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+/* Subtle atmospheric background glow */
+.ambient-glow {
+  position: fixed;
+  inset: -20% -10% auto -10%;
+  height: 460px;
+  background: radial-gradient(circle at 25% 30%, rgba(56, 189, 248, 0.16), transparent 55%),
+              radial-gradient(circle at 75% 20%, rgba(45, 212, 191, 0.12), transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 20px 44px;
+}
+
+/* 3. Top Header & Search Controls */
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+  color: #ffffff;
+  box-shadow: 0 10px 24px -8px rgba(56, 189, 248, 0.55);
+  flex-shrink: 0;
+}
+
+.brand-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.brand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand h1 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.brand-accent {
+  color: var(--brand-primary);
+}
+
+.challenge-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--brand-primary);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+}
+
+.brand-subtitle {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  max-width: 660px;
+  justify-content: flex-end;
+}
+
+/* Search Bar & Suggestions Dropdown */
+.search-wrapper {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+}
+
+.search-form {
+  display: flex;
+  align-items: center;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 5px 5px 5px 14px;
+  gap: 8px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.search-form:focus-within {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.search-icon {
+  display: flex;
+  color: var(--text-muted);
+}
+
+.search-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.search-form input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.94rem;
+}
+
+.search-form input:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.search-form input::placeholder {
+  color: var(--text-muted);
+}
+
+.suggestions-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  background: var(--bg-surface-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.38);
+  z-index: 40;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.suggestion-item {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  transition: background-color 0.15s ease;
+}
+
+.suggestion-item:hover,
+.suggestion-item:focus-visible {
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.suggestion-main {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.suggestion-sub {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 15px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.2s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+  color: #06121e;
+  font-weight: 700;
+}
+
+.btn-primary:hover {
+  opacity: 0.92;
+}
+
+.btn-secondary {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  padding: 11px 14px;
+  border-radius: 14px;
+}
+
+.btn-secondary:hover {
+  border-color: var(--brand-primary);
+}
+
+.btn-icon {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 14px;
+}
+
+.btn-icon:hover {
+  border-color: var(--brand-primary);
+}
+
+/* Quick Cities Strip */
+.quick-cities {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.quick-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.quick-city-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.quick-city-btn:hover,
+.quick-city-btn.active {
+  color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+/* Status & Error Banner */
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  margin-bottom: 18px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.status-banner.error {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+[data-theme="light"] .status-banner.error {
+  color: #b91c1c;
+}
+
+.status-banner.info {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.35);
+  color: var(--brand-primary);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 4. Main Dashboard Grid Layout */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: var(--bg-surface);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.eyebrow {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brand-primary);
+  margin-bottom: 4px;
+}
+
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.card-header h2 {
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.header-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* 5. Hero AQI Card (Left Top - 7 cols) */
+.hero-aqi-card {
+  grid-column: span 7;
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--aqi-color) 32%, transparent);
+}
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+
+.live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--aqi-color);
+  margin-bottom: 6px;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--aqi-color);
+  box-shadow: 0 0 0 0 var(--aqi-color);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.location-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.location-meta {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.updated-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
+.updated-pill svg {
+  width: 14px;
+  height: 14px;
+}
+
+.hero-main {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+/* Circular AQI Gauge */
+.aqi-gauge-wrapper {
+  position: relative;
+  width: 186px;
+  height: 186px;
+  flex-shrink: 0;
+}
+
+.aqi-gauge-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.gauge-track {
+  fill: none;
+  stroke: var(--border-subtle);
+  stroke-width: 12;
+}
+
+.gauge-progress {
+  fill: none;
+  stroke: var(--aqi-color);
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-dasharray: 477.52; /* 2 * PI * 76 */
+  stroke-dashoffset: 477.52;
+  transition: stroke-dashoffset 0.8s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+}
+
+.gauge-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.gauge-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.gauge-number {
+  font-family: var(--font-mono);
+  font-size: 2.85rem;
+  font-weight: 700;
+  line-height: 1.05;
+  margin: 4px 0 6px;
+}
+
+.aqi-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--aqi-color);
+  background: var(--aqi-bg);
+  border: 1px solid color-mix(in srgb, var(--aqi-color) 40%, transparent);
+}
+
+.hero-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.aqi-headline {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.aqi-description {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.hero-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.highlight-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.highlight-label {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.highlight-value {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* Color-Coded AQI Scale Bar */
+.aqi-scale-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr 2fr;
+  height: 10px;
+  border-radius: 999px;
+  overflow: visible;
+  gap: 3px;
+}
+
+.scale-seg {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.seg-good { background: var(--color-good); }
+.seg-moderate { background: var(--color-moderate); }
+.seg-poor { background: var(--color-poor); }
+.seg-hazardous { background: var(--color-hazardous); }
+
+.scale-pointer {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--aqi-color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  transition: left 0.6s ease, border-color 0.3s ease;
+}
+
+.aqi-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 7px;
+}
+
+/* 6. AirCare AI Health Guidance Card (Right Top - 5 cols) */
+.health-card {
+  grid-column: span 5;
+  display: flex;
+  flex-direction: column;
+}
+
+.profile-selector {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.profile-pill {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.profile-pill:hover {
+  border-color: var(--brand-primary);
+  color: var(--text-primary);
+}
+
+.profile-pill.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.ai-summary-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--aqi-bg);
+  border: 1px solid color-mix(in srgb, var(--aqi-color) 32%, transparent);
+  margin-bottom: 14px;
+  font-size: 0.88rem;
+}
+
+.ai-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--aqi-color);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.ai-avatar svg {
+  width: 18px;
+  height: 18px;
+}
+
+.advice-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.advice-item {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.advice-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.advice-icon {
+  display: flex;
+  color: var(--brand-primary);
+}
+
+.advice-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.advice-top h3 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  flex: 1;
+}
+
+.advice-status {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.advice-item p {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+}
+
+/* Status Badge Variants */
+.status-safe {
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--color-good);
+}
+
+.status-caution {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--color-moderate);
+}
+
+.status-limit {
+  background: rgba(249, 115, 22, 0.18);
+  color: var(--color-poor);
+}
+
+.status-danger {
+  background: rgba(239, 68, 68, 0.18);
+  color: var(--color-hazardous);
+}
+
+/* 7. Pollutants Grid (Full 12 cols) */
+.pollutants-section {
+  grid-column: span 12;
+}
+
+.pollutants-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.pollutant-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform 0.18s ease, border-color 0.2s ease;
+}
+
+.pollutant-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+.pollutant-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pollutant-formula {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.pollutant-name {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.pollutant-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.pollutant-reading {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.reading-num {
+  font-family: var(--font-mono);
+  font-size: 1.65rem;
+  font-weight: 700;
+}
+
+.reading-unit {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.progress-track {
+  width: 100%;
+  height: 7px;
+  background: var(--border-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.6s ease, background-color 0.3s ease;
+}
+
+.pollutant-info {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+/* 8. Charts Row (8 cols + 4 cols) */
+.forecast-chart-card {
+  grid-column: span 8;
+}
+
+.comparison-chart-card {
+  grid-column: span 4;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-caption {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin: -10px 0 14px;
+}
+
+.metric-tabs {
+  display: inline-flex;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  padding: 3px;
+  border-radius: 10px;
+  gap: 3px;
+}
+
+.metric-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.metric-tab.active {
+  background: var(--brand-primary);
+  color: #06121e;
+}
+
+.chart-box {
+  position: relative;
+  height: 280px;
+  width: 100%;
+}
+
+.chart-box-compact {
+  flex: 1;
+  min-height: 260px;
+}
+
+.chart-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 20px;
+}
+
+/* 9. 24-Hour Hourly Strip (Full 12 cols) */
+.timeline-section {
+  grid-column: span 12;
+}
+
+.hourly-strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+  scroll-snap-type: x proximity;
+}
+
+.hourly-strip::-webkit-scrollbar {
+  height: 8px;
+}
+
+.hourly-strip::-webkit-scrollbar-track {
+  background: var(--bg-elevated);
+  border-radius: 999px;
+}
+
+.hourly-strip::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.hour-card {
+  flex: 0 0 108px;
+  scroll-snap-align: start;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.hour-card.is-now {
+  border-color: var(--brand-primary);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.hour-time {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.hour-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.hour-aqi {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.hour-cat {
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.hour-pm {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+/* 10. Footer */
+.app-footer {
+  margin-top: 26px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.app-footer a {
+  color: var(--brand-primary);
+  text-decoration: none;
+}
+
+.app-footer a:hover {
+  text-decoration: underline;
+}
+
+/* 11. Responsive Breakpoints (Tablets & Mobile) */
+@media (max-width: 1100px) {
+  .hero-aqi-card,
+  .health-card,
+  .forecast-chart-card,
+  .comparison-chart-card {
+    grid-column: span 12;
+  }
+
+  .pollutants-grid {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    padding: 16px 14px 36px;
+  }
+
+  .header-controls {
+    width: 100%;
+    max-width: none;
+    flex-wrap: wrap;
+  }
+
+  .search-wrapper {
+    flex: 1 1 100%;
+  }
+
+  .btn-secondary {
+    flex: 1;
+  }
+
+  .hero-main {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .aqi-gauge-wrapper {
+    align-self: center;
+  }
+
+  .hero-highlights {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: 18px;
+  }
+}
+
+/* 12. Automated Browser Test Runner Styles (test.html) */
+.test-shell {
+  max-width: 960px;
+}
+
+.test-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.test-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.test-link-btn {
+  text-decoration: none;
+}
+
+.test-summary-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.test-stat-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.test-stat-label {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+.test-stat-value {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.test-stat-pass {
+  color: var(--color-good);
+}
+
+.test-stat-fail {
+  color: var(--color-hazardous);
+}
+
+.test-suites-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.test-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.test-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.test-row-fail {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.test-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.test-detail {
+  margin-top: 3px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
+.test-badge {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.test-badge-pass {
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--color-good);
+}
+
+.test-badge-fail {
+  background: rgba(239, 68, 68, 0.18);
+  color: var(--color-hazardous);
+}
